@@ -78,8 +78,6 @@ impl BlackHole {
 		let position = Vec3::new(self.position.x, self.position.y, 0.0);
 		let model = Mat4::from_translation(position);
 
-		let prog = self.program.as_ref().unwrap();
-
 		let mut vertices: [Vertex; 2 + N_TRIS as usize] = [[0.0,0.0,0.0]; 2 + N_TRIS as usize];
 		vertices[0] = [self.position.x, self.position.y, 0.0];
 
@@ -98,11 +96,13 @@ impl BlackHole {
 			gl::VertexAttribPointer(0, 3, gl::FLOAT, gl::FALSE, size_of::<Vertex>().try_into().unwrap(), 0 as *const _);
 			gl::EnableVertexAttribArray(0);
 
-			prog.bind();
-			{
-				prog.set_mat4fv("uProjection", *PROJECTION.lock().unwrap());
-				prog.set_mat4fv("uView", view);
-				prog.set_mat4fv("uModel", model);
+            let prog = BLACKHOLE_PROGRAM.lock().unwrap();
+            let prog = prog.as_ref();
+			if let Some(p) = prog  {
+				p.bind();
+				p.set_mat4fv("uProjection", *PROJECTION.lock().unwrap());
+				p.set_mat4fv("uView", view);
+				p.set_mat4fv("uModel", model);
 			}
 
 			gl::BufferData(

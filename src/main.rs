@@ -103,5 +103,7 @@ fn main() {
             }
         }
 
+        std::thread::sleep(std::time::Duration::new(0, 1_000_000_u32/30));
+
     }
 }
