@@ -4,6 +4,8 @@ pub struct Shader {
 	shader_id: u32,
 }
 
+pub type CompiledShader = Option<ShaderProgram>;
+
 impl Shader {
 	pub unsafe fn new(src: &str, s_type: u32) -> Option<Self> {
 		let mut to_ret = Self{shader_id: 0};

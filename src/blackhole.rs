@@ -1,3 +1,5 @@
+use std::sync::{LazyLock, Mutex};
+
 use ultraviolet::*;
 use gl;
 
@@ -27,6 +29,8 @@ const FRAG_SHADER: &str = r#"#version 330 core
 
 type Vertex = [f32; 3];
 
+static BLACKHOLE_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(|| Mutex::new(None));
+
 pub struct BlackHole {
 	position: ultraviolet::Vec2,
 	radius: f32,
@@ -42,14 +46,16 @@ impl BlackHole {
 		}
 	}
 
-	pub unsafe fn compile_shaders(&mut self) { 
+	pub unsafe fn compile_shaders(&self) { 
 		unsafe {
 			let v = Shader::new(&VERT_SHADER, gl::VERTEX_SHADER).unwrap();
 			let f = Shader::new(&FRAG_SHADER, gl::FRAGMENT_SHADER).unwrap();
 
 			let mut prog = ShaderProgram::new(v, f);
 			prog.link();
-			self.program = Some(prog);
+
+			let mut program_lock = BLACKHOLE_PROGRAM.lock().unwrap();
+			*program_lock= Some(prog);
 		}
 	}
 

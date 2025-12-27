@@ -28,7 +28,7 @@ const FRAG_SHADER: &str = r#"#version 330 core
 
 type Vertex = [f32; 3];
 
-static RAY_PROGRAM: LazyLock<Mutex<Option<ShaderProgram>>> = LazyLock::new(||
+static RAY_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(||
     Mutex::new(None)
 );
 
