@@ -1,0 +1,115 @@
+use ultraviolet::*;
+use gl;
+
+use crate::{CAMERA, PROJECTION, render::shader::*};
+
+const N_TRIS: i32 = 16;
+
+const VERT_SHADER: &str = r#"#version 330 core
+  layout (location = 0) in vec3 pos;
+
+  uniform mat4 uProjection;
+  uniform mat4 uView;
+  uniform mat4 uModel;
+
+  void main() {
+    gl_Position = uProjection * uView * uModel * vec4(pos, 1.0);
+  }
+"#;
+
+const FRAG_SHADER: &str = r#"#version 330 core
+  out vec4 final_color;
+
+  void main() {
+    final_color = vec4(1.0, 0.0, 0.0, 1.0);
+  }
+"#;
+
+type Vertex = [f32; 3];
+
+pub struct BlackHole {
+	position: ultraviolet::Vec2,
+	radius: f32,
+	program: Option<ShaderProgram>,
+}
+
+impl BlackHole {
+	pub fn new() -> Self {
+		Self {
+			position: Vec2::zero(),
+			radius: 0.25,
+			program: None
+		}
+	}
+
+	pub unsafe fn compile_shaders(&mut self) { 
+		unsafe {
+			let v = Shader::new(&VERT_SHADER, gl::VERTEX_SHADER).unwrap();
+			let f = Shader::new(&FRAG_SHADER, gl::FRAGMENT_SHADER).unwrap();
+
+			let mut prog = ShaderProgram::new(v, f);
+			prog.link();
+			self.program = Some(prog);
+		}
+	}
+
+	pub unsafe fn draw(&mut self) {
+		let mut vao = 0;
+		let mut vbo = 0;
+
+		unsafe {
+			// VAO
+			gl::GenVertexArrays(1, &mut vao);
+			gl::BindVertexArray(vao);
+
+			gl::GenBuffers(1, &mut vbo);
+			gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
+		}
+
+		let view = {
+			let cam_lock = CAMERA.lock().unwrap();
+			cam_lock.view_matrix()
+		};
+
+		let position = Vec3::new(self.position.x, self.position.y, 0.0);
+		let model = Mat4::from_translation(position);
+
+		let prog = self.program.as_ref().unwrap();
+
+		let mut vertices: [Vertex; 2 + N_TRIS as usize] = [[0.0,0.0,0.0]; 2 + N_TRIS as usize];
+		vertices[0] = [self.position.x, self.position.y, 0.0];
+
+		for i in 0..=N_TRIS {
+			let angle = 2.0 * std::f32::consts::PI * (i as f32)/(N_TRIS as f32);
+
+			let x = angle.cos() * self.radius + self.position.x;
+			let y = angle.sin() * self.radius + self.position.y;
+			// let z = (self.radius*self.radius - x*x - y*y).sqrt();
+
+			vertices[1 + i as usize] = [x, y, 0.0];
+		}
+		
+
+		unsafe {
+			gl::VertexAttribPointer(0, 3, gl::FLOAT, gl::FALSE, size_of::<Vertex>().try_into().unwrap(), 0 as *const _);
+			gl::EnableVertexAttribArray(0);
+
+			prog.bind();
+			{
+				prog.set_mat4fv("uProjection", *PROJECTION.lock().unwrap());
+				prog.set_mat4fv("uView", view);
+				prog.set_mat4fv("uModel", model);
+			}
+
+			gl::BufferData(
+				gl::ARRAY_BUFFER,
+				(vertices.len() * 3 * std::mem::size_of::<f32>()) as isize,
+				vertices.as_ptr().cast(),
+				gl::STATIC_DRAW
+			);
+			
+			// println!("Hello world!");
+			gl::DrawArrays(gl::TRIANGLE_FAN, 0, N_TRIS + 2);
+		}
+	}
+}
