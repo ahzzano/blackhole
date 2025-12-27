@@ -34,14 +34,14 @@ static BLACKHOLE_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(|| Mut
 
 pub struct BlackHole {
 	position: ultraviolet::Vec3,
-	radius: f32,
+	pub radius: f32,
 }
 
 impl BlackHole {
 	pub fn new() -> Self {
 		Self {
 			position: Vec3::zero(),
-			radius: 0.25,
+		radius: 0.25,
 		}
 	}
 

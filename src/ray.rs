@@ -14,7 +14,7 @@ const VERT_SHADER: &str = r#"#version 330 core
 
   void main() {
     gl_Position = uProjection * uView * uModel * vec4(pos, 1.0);
-    gl_PointSize = 5.0;
+    gl_PointSize = 10.0;
   }
 "#;
 
@@ -34,14 +34,41 @@ static RAY_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(||
 
 pub struct Ray {
     pub position: Vec3,
-    blackhole: Rc<RefCell<BlackHole>>
+    pub polar_coords: Vec2,
+    pub polar_vel: Vec2,
+    pub polar_acc: Vec2,
+    blackhole: Rc<RefCell<BlackHole>>,
+    
 }
 
 impl Ray {
     pub fn new(x: f32, y: f32, z: f32, blackhole: Rc<RefCell<BlackHole>>) -> Self {
+        let position = Vec3::new(x, y, z);
+
+        let polar_coords = {
+            let r = position.x.hypot(position.y);
+            let phi = (position.x /position.y).atan();
+
+            Vec2::new(r, phi)
+        };
+
+        let starting_polar_vel = {
+            let bh = blackhole.borrow();
+            let start = Vec3::new(0.15, 0.0, 0.0);
+            let dp: Vec3 = start - bh.get_position();
+
+            let dr = dp.x.hypot(dp.y);
+            let dphi = (dp.x /dp.y).atan();
+
+            Vec2::new(dr, dphi)
+        };
+
         Self {
-            position: Vec3::new(x, y, z),
-            blackhole: blackhole
+            position: position,
+            blackhole: blackhole,
+            polar_coords: polar_coords,
+            polar_vel: starting_polar_vel,
+            polar_acc: Vec2::zero(),
         }
     }
 
@@ -106,11 +133,35 @@ impl Ray {
 
             gl::DrawArrays(gl::POINTS, 0, 1);
         }
-
-
     }
 
     pub fn step(&mut self) {
-        self.position = self.position + Vec3::new(0.015, 0.0, 0.0);
+        let bh = self.blackhole.borrow();
+        println!("BEFORE: {:#?}", self.position);
+
+        if self.polar_coords.x < bh.radius {
+            return
+        }
+
+        let rs = bh.radius;
+         
+        let r = self.polar_coords.x;
+
+        self.polar_acc.x = -(rs/2.0*r.powi(2) * (1.0-rs/r).powi(3)) * self.polar_vel.y.powi(2);
+        self.polar_acc.y = -2.0/(r as f32) * self.polar_vel.x * self.polar_vel.y;
+
+        self.polar_vel += self.polar_acc * 0.05;
+        self.polar_coords += self.polar_vel * 0.05;
+
+        let r = self.polar_coords.x;
+        let phi = self.polar_coords.y;
+        println!("{r} {phi} {0}", phi.sin());
+
+        let x = r * phi.cos();
+        let y = r * phi.sin();
+
+        self.position = Vec3::new(x, y, 0.0);
+        // self.position = Vec3::new(x, y, 0.0);
+        println!("AFTER: {:#?}", self.position);
     }
 }

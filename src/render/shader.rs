@@ -27,14 +27,6 @@ impl Shader {
 	}
 }
 
-impl Drop for Shader {
-	fn drop(&mut self) {
-		unsafe {
-			gl::DeleteShader(self.shader_id);
-		}
-	}
-}
-
 pub struct ShaderProgram {
 	vert_shader: u32,
 	frag_shader: u32,
@@ -54,7 +46,6 @@ impl ShaderProgram {
 		unsafe {
 			let shader_program = gl::CreateProgram();
 			self.prog_id = shader_program;
-
 
   			gl::AttachShader(self.prog_id, self.vert_shader);
   			gl::AttachShader(self.prog_id, self.frag_shader);

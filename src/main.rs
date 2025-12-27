@@ -61,11 +61,11 @@ fn main() {
 
     let bh = Rc::new(RefCell::new(BlackHole::new()));
     // let mut r1 = Ray::new(-0.75, 0.0, 0.0);
-    let n_rays = 10;
+    let n_rays = 16;
     let mut rays: Vec<Ray> = Vec::new();
     let mut compiled = false;
     for i in 0..n_rays {
-        let r = Ray::new(-5.0,  1.0 - 0.25*(i as f32), 0.0, bh.clone());
+        let r = Ray::new(-5.0,  1.25 - 0.15*(5 as f32), 0.0, bh.clone());
 
         if !compiled{
             unsafe {
@@ -76,6 +76,8 @@ fn main() {
 
         rays.push(r);
     }
+
+    let mut next = true;
 
     unsafe {
         gl::Enable(gl::PROGRAM_POINT_SIZE);
@@ -105,7 +107,8 @@ fn main() {
             }
         }
 
-        std::thread::sleep(std::time::Duration::new(0, 1_000_000_u32/30));
+        // std::thread::sleep(std::time::Duration::new(0, 1_000_000_u32/30));
+        std::thread::sleep(std::time::Duration::from_millis(250));
 
     }
 }
