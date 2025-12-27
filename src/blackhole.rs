@@ -33,14 +33,14 @@ static BLACKHOLE_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(|| Mut
 
 
 pub struct BlackHole {
-	position: ultraviolet::Vec2,
+	position: ultraviolet::Vec3,
 	radius: f32,
 }
 
 impl BlackHole {
 	pub fn new() -> Self {
 		Self {
-			position: Vec2::zero(),
+			position: Vec3::zero(),
 			radius: 0.25,
 		}
 	}
@@ -76,8 +76,7 @@ impl BlackHole {
 			cam_lock.view_matrix()
 		};
 
-		let position = Vec3::new(self.position.x, self.position.y, 0.0);
-		let model = Mat4::from_translation(position);
+		let model = Mat4::from_translation(self.position);
 
 		let mut vertices: [Vertex; 2 + N_TRIS as usize] = [[0.0,0.0,0.0]; 2 + N_TRIS as usize];
 		vertices[0] = [self.position.x, self.position.y, 0.0];
@@ -118,5 +117,9 @@ impl BlackHole {
 			// println!("Hello world!");
 			gl::DrawArrays(gl::TRIANGLE_FAN, 0, N_TRIS + 2);
 		}
+	}
+
+	pub fn get_position(&self) -> Vec3 {
+		self.position
 	}
 }
