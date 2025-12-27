@@ -31,6 +31,7 @@ type Vertex = [f32; 3];
 
 static BLACKHOLE_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(|| Mutex::new(None));
 
+
 pub struct BlackHole {
 	position: ultraviolet::Vec2,
 	radius: f32,
@@ -96,13 +97,15 @@ impl BlackHole {
 			gl::VertexAttribPointer(0, 3, gl::FLOAT, gl::FALSE, size_of::<Vertex>().try_into().unwrap(), 0 as *const _);
 			gl::EnableVertexAttribArray(0);
 
-            let prog = BLACKHOLE_PROGRAM.lock().unwrap();
-            let prog = prog.as_ref();
-			if let Some(p) = prog  {
-				p.bind();
-				p.set_mat4fv("uProjection", *PROJECTION.lock().unwrap());
-				p.set_mat4fv("uView", view);
-				p.set_mat4fv("uModel", model);
+			{
+				let prog = BLACKHOLE_PROGRAM.lock().unwrap();
+				let prog = prog.as_ref();
+				if let Some(p) = prog  {
+					p.bind();
+					p.set_mat4fv("uProjection", *PROJECTION.lock().unwrap());
+					p.set_mat4fv("uView", view);
+					p.set_mat4fv("uModel", model);
+				}
 			}
 
 			gl::BufferData(

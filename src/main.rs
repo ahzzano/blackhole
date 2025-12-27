@@ -1,5 +1,7 @@
 extern crate gl;
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{LazyLock, Mutex};
 
 use sdl3::video::GLProfile;
@@ -57,13 +59,13 @@ fn main() {
 
     let mut event_pump = sdl_context.event_pump().unwrap();
 
-    let mut _bh = BlackHole::new();
+    let bh = Rc::new(RefCell::new(BlackHole::new()));
     // let mut r1 = Ray::new(-0.75, 0.0, 0.0);
     let n_rays = 10;
     let mut rays: Vec<Ray> = Vec::new();
     let mut compiled = false;
     for i in 0..n_rays {
-        let r = Ray::new(-5.0,  1.0 - 0.25*(i as f32), 0.0);
+        let r = Ray::new(-5.0,  1.0 - 0.25*(i as f32), 0.0, bh.clone());
 
         if !compiled{
             unsafe {
@@ -78,7 +80,7 @@ fn main() {
     unsafe {
         gl::Enable(gl::PROGRAM_POINT_SIZE);
         gl::Viewport(0, 0, 800, 600);
-        _bh.compile_shaders();
+        bh.borrow_mut().compile_shaders();
     }
     
     'run: loop {
@@ -86,7 +88,7 @@ fn main() {
             gl::ClearColor(0.1, 0.1, 0.1, 1.0);
             gl::Clear(gl::COLOR_BUFFER_BIT);
 
-            _bh.draw();
+            bh.borrow_mut().draw();
             for r in rays.iter_mut() {
                 r.draw();
                 r.step();

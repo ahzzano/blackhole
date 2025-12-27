@@ -1,9 +1,9 @@
-use std::sync::{LazyLock, Mutex};
+use std::{cell::RefCell, rc::Rc, sync::{LazyLock, Mutex}};
 
 use ultraviolet::*;
 use gl;
 
-use crate::{CAMERA, PROJECTION, render::shader::*};
+use crate::{CAMERA, PROJECTION, blackhole::BlackHole, render::shader::*};
 
 const VERT_SHADER: &str = r#"#version 330 core
   layout (location = 0) in vec3 pos;
@@ -34,12 +34,14 @@ static RAY_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(||
 
 pub struct Ray {
     pub position: Vec3,
+    blackhole: Rc<RefCell<BlackHole>>
 }
 
 impl Ray {
-    pub fn new(x: f32, y: f32, z: f32) -> Self {
+    pub fn new(x: f32, y: f32, z: f32, blackhole: Rc<RefCell<BlackHole>>) -> Self {
         Self {
-            position: Vec3::new(x, y, z)
+            position: Vec3::new(x, y, z),
+            blackhole: blackhole
         }
     }
 
