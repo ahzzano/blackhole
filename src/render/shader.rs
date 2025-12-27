@@ -27,6 +27,14 @@ impl Shader {
 	}
 }
 
+impl Drop for Shader {
+	fn drop(&mut self) {
+		unsafe {
+			gl::DeleteShader(self.shader_id);
+		}
+	}
+}
+
 pub struct ShaderProgram {
 	vert_shader: u32,
 	frag_shader: u32,
@@ -72,6 +80,14 @@ impl ShaderProgram {
 	pub unsafe fn set_mat4fv(&self, name: &str, mat: ultraviolet::Mat4) {
 		unsafe { 
 			gl::UniformMatrix4fv(self.get_uniform_loc(name), 1, gl::FALSE, mat.as_array().as_ptr() as *const f32);
+		}
+	}
+}
+
+impl Drop for ShaderProgram {
+	fn drop(&mut self) {
+		unsafe {
+			gl::DeleteProgram(self.prog_id);
 		}
 	}
 }
