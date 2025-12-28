@@ -141,3 +141,17 @@ impl BlackHole {
 		self.position
 	}
 }
+
+impl Drop for BlackHole {
+	fn drop(&mut self) {
+		let vao = BH_VAO.lock().unwrap();
+		let vbo = BH_VBO.lock().unwrap();
+
+		let vao_i = *vao;
+		let vbo_i = *vbo;
+		unsafe {
+			gl::DeleteVertexArrays(1, &vao_i);
+			gl::DeleteBuffers(1, &vbo_i);
+		}
+	}
+}
