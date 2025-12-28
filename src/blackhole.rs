@@ -23,7 +23,7 @@ const FRAG_SHADER: &str = r#"#version 330 core
   out vec4 final_color;
 
   void main() {
-    final_color = vec4(0.3, 0.1, 0.1, 1.0);
+    final_color = vec4(0.19, 0.08, 0.08, 1.0);
   }
 "#;
 
@@ -72,7 +72,6 @@ impl BlackHole {
 			gl::GenBuffers(1, &mut new_vbo);
 			*vao = new_vao;
 			*vbo = new_vbo;
-			println!("{vbo} {vao}")
 		}
 	}
 
@@ -81,8 +80,6 @@ impl BlackHole {
 			// let vao = vao.lo
 			let vao = BH_VAO.lock().unwrap();
 			let vbo = BH_VBO.lock().unwrap();
-
-			println!("{vao} {vbo}");
 			
 			// VAO
 			gl::BindVertexArray(*vao);

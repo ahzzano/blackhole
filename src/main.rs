@@ -61,11 +61,12 @@ fn main() {
 
     let bh = Rc::new(RefCell::new(BlackHole::new()));
     // let mut r1 = Ray::new(-0.75, 0.0, 0.0);
-    let n_rays = 64;
+    let n_rays = 200;
     let mut rays: Vec<Ray> = Vec::new();
     let mut compiled = false;
+
     for i in 0..n_rays {
-        let r = Ray::new(-60.5,  50.0 - 1.5*(i as f32), 0.0, bh.clone());
+        let r = Ray::new(-42.5,  50.0 - 0.5*(i as f32), 0.0, bh.clone());
 
         if !compiled{
             unsafe {
@@ -85,7 +86,7 @@ fn main() {
     
     'run: loop {
         unsafe {
-            gl::ClearColor(0.1, 0.1, 0.1, 1.0);
+            gl::ClearColor(0.19, 0.08, 0.08, 1.0);
             gl::Clear(gl::COLOR_BUFFER_BIT);
 
             bh.borrow_mut().draw();
