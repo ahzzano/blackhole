@@ -14,7 +14,7 @@ const VERT_SHADER: &str = r#"#version 330 core
 
   void main() {
     gl_Position = uProjection * uView * uModel * vec4(pos, 1.0);
-    gl_PointSize = 10.0;
+    gl_PointSize = 2.0;
   }
 "#;
 
@@ -26,6 +26,7 @@ const FRAG_SHADER: &str = r#"#version 330 core
   }
 "#;
 
+const STEP_SIZE: f32 = 0.001;
 type Vertex = [f32; 3];
 
 static RAY_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(||
@@ -38,8 +39,10 @@ pub struct Ray {
     pub polar_vel: Vec2,
     pub polar_acc: Vec2,
     blackhole: Rc<RefCell<BlackHole>>,
-    
 }
+
+static RAY_VBO: Mutex<u32> = Mutex::new(0);
+static RAY_VAO: Mutex<u32> = Mutex::new(0);
 
 impl Ray {
     pub fn new(x: f32, y: f32, z: f32, blackhole: Rc<RefCell<BlackHole>>) -> Self {
@@ -47,18 +50,16 @@ impl Ray {
 
         let polar_coords = {
             let r = position.x.hypot(position.y);
-            let phi = (position.x /position.y).atan();
+            // let phi = (position.y /position.x).atan();
+            let phi = position.y.atan2(position.x);
 
             Vec2::new(r, phi)
         };
 
         let starting_polar_vel = {
-            let bh = blackhole.borrow();
-            let start = Vec3::new(0.15, 0.0, 0.0);
-            let dp: Vec3 = start - bh.get_position();
-
-            let dr = dp.x.hypot(dp.y);
-            let dphi = (dp.x /dp.y).atan();
+            let start = Vec3::new(125.0, 0.0, 0.0);
+            let dr = (start.x * x + y * start.y) / polar_coords.x;
+            let dphi = (x * start.y - y * start.x) / polar_coords.x.powi(2);
 
             Vec2::new(dr, dphi)
         };
@@ -88,16 +89,28 @@ impl Ray {
 	}
 
     pub fn draw(&mut self) {
-		let mut vao = 0;
 		let mut vbo = 0;
 
 		unsafe {
-			// VAO and VBO initialization
-			gl::GenVertexArrays(1, &mut vao);
-			gl::BindVertexArray(vao);
+            let mut vao = RAY_VAO.lock().unwrap();
+            let mut vbo = RAY_VBO.lock().unwrap();
 
-			gl::GenBuffers(1, &mut vbo);
-			gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
+            if *vao == 0 {
+                let mut n_vao = 0;
+                gl::GenVertexArrays(1, &mut n_vao);
+                *vao = n_vao;
+            }
+			// VAO and VBO initialization
+			gl::BindVertexArray(*vao);
+
+            if *vbo == 0 {
+                let mut n_vbo = 0;
+                gl::GenBuffers(1, &mut n_vbo);
+                *vbo = n_vbo
+
+            }
+			gl::BindBuffer(gl::ARRAY_BUFFER, *vbo);
+
 		}
 
         let vert: [Vertex; 1] = [[0.0, 0.0, 0.0]];
@@ -146,16 +159,18 @@ impl Ray {
         let rs = bh.radius;
          
         let r = self.polar_coords.x;
+        println!("{0:?}", self.polar_coords);
 
-        self.polar_acc.x = -(rs/2.0*r.powi(2) * (1.0-rs/r).powi(3)) * self.polar_vel.y.powi(2);
+        // self.polar_acc.x = -(rs/2.0*r.powi(2) * (1.0-rs/r).powi(3)) * self.polar_vel.y.powi(2);
+        self.polar_acc.x = (r - rs) * self.polar_vel.y.powi(2);
         self.polar_acc.y = -2.0/(r as f32) * self.polar_vel.x * self.polar_vel.y;
 
-        self.polar_vel += self.polar_acc * 0.05;
-        self.polar_coords += self.polar_vel * 0.05;
+        self.polar_vel += self.polar_acc * STEP_SIZE;
+        self.polar_coords += self.polar_vel * STEP_SIZE;
 
         let r = self.polar_coords.x;
         let phi = self.polar_coords.y;
-        println!("{r} {phi} {0}", phi.sin());
+        println!("{r} {phi} {0}", phi.cos());
 
         let x = r * phi.cos();
         let y = r * phi.sin();

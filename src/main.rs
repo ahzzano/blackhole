@@ -24,7 +24,7 @@ static CAMERA: LazyLock<Mutex<Camera>> = LazyLock::new(|| Mutex::new(Camera::def
 static PROJECTION: LazyLock<Mutex<Mat4>> = LazyLock::new(||
     Mutex::new(
         ultraviolet::projection::perspective_gl(
-            45.0_f32.to_radians(),
+            60.0_f32.to_radians(),
             ASPECT,
             0.1,
             100.0)
@@ -61,11 +61,11 @@ fn main() {
 
     let bh = Rc::new(RefCell::new(BlackHole::new()));
     // let mut r1 = Ray::new(-0.75, 0.0, 0.0);
-    let n_rays = 16;
+    let n_rays = 64;
     let mut rays: Vec<Ray> = Vec::new();
     let mut compiled = false;
     for i in 0..n_rays {
-        let r = Ray::new(-5.0,  1.25 - 0.15*(5 as f32), 0.0, bh.clone());
+        let r = Ray::new(-60.5,  50.0 - 1.5*(i as f32), 0.0, bh.clone());
 
         if !compiled{
             unsafe {
@@ -76,8 +76,6 @@ fn main() {
 
         rays.push(r);
     }
-
-    let mut next = true;
 
     unsafe {
         gl::Enable(gl::PROGRAM_POINT_SIZE);
@@ -106,9 +104,10 @@ fn main() {
                 _ => {}
             }
         }
+        // break;
 
-        // std::thread::sleep(std::time::Duration::new(0, 1_000_000_u32/30));
-        std::thread::sleep(std::time::Duration::from_millis(250));
+        std::thread::sleep(std::time::Duration::new(0, 1_000_000_u32/30));
+        // std::thread::sleep(std::time::Duration::from_millis(25));
 
     }
 }

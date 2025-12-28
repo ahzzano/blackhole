@@ -78,6 +78,8 @@ impl ShaderProgram {
 impl Drop for ShaderProgram {
 	fn drop(&mut self) {
 		unsafe {
+			gl::DeleteShader(self.vert_shader);
+			gl::DeleteShader(self.frag_shader);
 			gl::DeleteProgram(self.prog_id);
 		}
 	}

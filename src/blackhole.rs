@@ -23,7 +23,7 @@ const FRAG_SHADER: &str = r#"#version 330 core
   out vec4 final_color;
 
   void main() {
-    final_color = vec4(1.0, 0.0, 0.0, 1.0);
+    final_color = vec4(0.3, 0.1, 0.1, 1.0);
   }
 "#;
 
@@ -31,6 +31,8 @@ type Vertex = [f32; 3];
 
 static BLACKHOLE_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(|| Mutex::new(None));
 
+static BH_VBO: Mutex<u32> = Mutex::new(0);
+static BH_VAO: Mutex<u32> = Mutex::new(0);
 
 pub struct BlackHole {
 	position: ultraviolet::Vec3,
@@ -41,12 +43,13 @@ impl BlackHole {
 	pub fn new() -> Self {
 		Self {
 			position: Vec3::zero(),
-		radius: 0.25,
+			radius: 5.0,
 		}
 	}
 
 	pub unsafe fn compile_shaders(&self) { 
 		unsafe {
+			// Compile the shaders
 			let v = Shader::new(&VERT_SHADER, gl::VERTEX_SHADER).unwrap();
 			let f = Shader::new(&FRAG_SHADER, gl::FRAGMENT_SHADER).unwrap();
 
@@ -55,20 +58,35 @@ impl BlackHole {
 
 			let mut program_lock = BLACKHOLE_PROGRAM.lock().unwrap();
 			*program_lock= Some(prog);
+
+			println!("Compiling Shaders");
+			// Generate the VBO/VAO
+			let mut new_vao = 0;
+			let mut new_vbo = 0;
+
+			let mut vbo = BH_VBO.lock().unwrap();
+			let mut vao = BH_VAO.lock().unwrap();
+			println!("Generating Buffers");
+
+			gl::GenVertexArrays(1, &mut new_vao);
+			gl::GenBuffers(1, &mut new_vbo);
+			*vao = new_vao;
+			*vbo = new_vbo;
+			println!("{vbo} {vao}")
 		}
 	}
 
 	pub unsafe fn draw(&mut self) {
-		let mut vao = 0;
-		let mut vbo = 0;
-
 		unsafe {
-			// VAO
-			gl::GenVertexArrays(1, &mut vao);
-			gl::BindVertexArray(vao);
+			// let vao = vao.lo
+			let vao = BH_VAO.lock().unwrap();
+			let vbo = BH_VBO.lock().unwrap();
 
-			gl::GenBuffers(1, &mut vbo);
-			gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
+			println!("{vao} {vbo}");
+			
+			// VAO
+			gl::BindVertexArray(*vao);
+			gl::BindBuffer(gl::ARRAY_BUFFER, *vbo);
 		}
 
 		let view = {
