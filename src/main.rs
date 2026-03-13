@@ -61,12 +61,12 @@ fn main() {
 
     let bh = Rc::new(RefCell::new(BlackHole::new()));
     // let mut r1 = Ray::new(-0.75, 0.0, 0.0);
-    let n_rays = 200;
+    let n_rays = 100;
     let mut rays: Vec<Ray> = Vec::new();
     let mut compiled = false;
 
     for i in 0..n_rays {
-        let r = Ray::new(-42.5,  50.0 - 0.5*(i as f32), 0.0, bh.clone());
+        let r = Ray::new(-42.5,  50.0 - 1.0*(i as f32), 0.0, bh.clone());
 
         if !compiled{
             unsafe {

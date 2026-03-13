@@ -1,12 +1,15 @@
 use std::{cell::RefCell, rc::Rc, sync::{LazyLock, Mutex}};
 
 use ultraviolet::*;
-use gl;
+use gl::{self, MAX};
 
 use crate::{CAMERA, PROJECTION, blackhole::BlackHole, render::shader::*};
 
 const VERT_SHADER: &str = r#"#version 330 core
-  layout (location = 0) in vec3 pos;
+  in vec3 pos;
+  in float alpha;
+
+  out float o_alpha;
 
   uniform mat4 uProjection;
   uniform mat4 uView;
@@ -14,20 +17,26 @@ const VERT_SHADER: &str = r#"#version 330 core
 
   void main() {
     gl_Position = uProjection * uView * uModel * vec4(pos, 1.0);
+    o_alpha = alpha;
     gl_PointSize = 2.0;
   }
 "#;
 
 const FRAG_SHADER: &str = r#"#version 330 core
   out vec4 final_color;
+  in float o_alpha;
 
   void main() {
-    final_color = vec4(0.78, 0.412, 0.204, 1.0);
+    vec4 bg = vec4(0.19, 0.08, 0.08, 1.0);
+    vec4 pt_color = vec4(0.78, 0.412, 0.204, 1.0);
+    final_color = mix(pt_color, bg, o_alpha);
   }
 "#;
 
 const STEP_SIZE: f32 = 0.00075;
-type Vertex = [f32; 3];
+const MAX_TRAIL_SIZE: usize = 25;
+
+type Vertex = [f32; 4];
 
 static RAY_PROGRAM: LazyLock<Mutex<CompiledShader>> = LazyLock::new(||
     Mutex::new(None)
@@ -39,6 +48,7 @@ pub struct Ray {
     pub polar_vel: Vec2,
     pub polar_acc: Vec2,
     blackhole: Rc<RefCell<BlackHole>>,
+    prev_points: Vec<Vec3>,
 }
 
 static RAY_VBO: Mutex<u32> = Mutex::new(0);
@@ -64,12 +74,15 @@ impl Ray {
             Vec2::new(dr, dphi)
         };
 
+        let trail = vec![position];
+
         Self {
             position: position,
             blackhole: blackhole,
             polar_coords: polar_coords,
             polar_vel: starting_polar_vel,
             polar_acc: Vec2::zero(),
+            prev_points: trail,
         }
     }
 
@@ -111,7 +124,7 @@ impl Ray {
 
 		}
 
-        let vert: [Vertex; 1] = [[0.0, 0.0, 0.0]];
+        let vert: [Vertex; 1] = [[0.0, 0.0, 0.0, 1.0]];
 
         // Model Matrix
 		let model = Mat4::from_translation(self.position);
@@ -124,6 +137,8 @@ impl Ray {
         unsafe {
 			gl::VertexAttribPointer(0, 3, gl::FLOAT, gl::FALSE, size_of::<Vertex>().try_into().unwrap(), 0 as *const _);
 			gl::EnableVertexAttribArray(0);
+			gl::VertexAttribPointer(1, 1, gl::FLOAT, gl::FALSE, size_of::<Vertex>().try_into().unwrap(), 3 as *const _);
+			gl::EnableVertexAttribArray(1);
 
             let prog = RAY_PROGRAM.lock().unwrap();
             let prog = prog.as_ref();
@@ -137,7 +152,7 @@ impl Ray {
 
 			gl::BufferData(
 				gl::ARRAY_BUFFER,
-				(3 * std::mem::size_of::<f32>()) as isize,
+				(4 * std::mem::size_of::<f32>()) as isize,
 				vert.as_ptr().cast(),
 				gl::STATIC_DRAW
 			);
@@ -189,5 +204,6 @@ impl Ray {
         let y = r * phi.sin();
 
         self.position = Vec3::new(x, y, 0.0);
+        self.prev_points.push(self.position);
     }
 }
